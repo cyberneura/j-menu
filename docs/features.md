@@ -33,8 +33,9 @@ menu:
 ```
 
 The command gets the terminal as if you had typed it, so `ssh`, `vim` and `top` work normally. Personal entries can
-go in `.j-menu.local.yaml` next to it, and entries for every folder in `~/.config/j-menu/config.yaml`. All the files
-found are put together in one menu.
+go in `.j-menu.local.yaml` next to it, and entries for every folder in `j-menu/config.yaml` in your user configuration
+folder (`~/Library/Application Support/j-menu/` on macOS, `$XDG_CONFIG_HOME/j-menu/` or `~/.config/j-menu/` on Linux).
+All the files found are put together in one menu.
 
 ## Group commands in submenus
 
