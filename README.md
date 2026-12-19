@@ -202,8 +202,8 @@ with any of these extensions:
 .yaml   .yml   .toml   .json
 ```
 
-The per-user file is `~/.config/j-menu/config.{yaml,yml,toml,json}` (or the
-platform equivalent of `$XDG_CONFIG_HOME`).
+The per-user file is `j-menu/config.{yaml,yml,toml,json}` in the user configuration
+folder: `~/Library/Application Support/` on macOS, `$XDG_CONFIG_HOME` (default `~/.config`) on Linux.
 
 Within one directory the shared file is loaded before the `.local` one, so a
 `.j-menu.local.yaml` can add personal entries without touching the file that is
