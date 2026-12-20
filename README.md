@@ -103,6 +103,7 @@ j-menu [OPTIONS]
 | `l`, `→` | Open the detail view (help, submenu) |
 | `h`, `←` | Back (leaves the menu at the top level) |
 | `Enter` | Run the entry |
+| `c` | Copy the entry's script to the clipboard |
 | `/` | Incremental search |
 | `q`, `Ctrl-C` | Quit |
 | `Esc` | Drop the search, or quit when there is none |
@@ -143,6 +144,26 @@ runs, whichever level you run it from.
 
 While entering an argument: `Enter` accepts, `Esc` cancels, and the usual
 `Ctrl-A` / `Ctrl-E` / `Ctrl-U` motions work.
+
+### Copying a script
+
+`c` puts the selected entry's script on the clipboard and leaves the menu open,
+so you can paste it into your prompt and edit it before running it. What is
+copied is the script as written: `{name}` placeholders are not prompted for, the
+working directory is not prepended, trailing newlines are dropped (so pasting a
+one-line script does not run it straight away; the lines before the last of a
+multi-line one still run where the shell has no bracketed paste), and a parallel
+group is copied one member per line. While the
+search is open, `c` is text like any other letter.
+
+The clipboard is reached through `pbcopy` on macOS, `wl-copy` on Wayland, and
+`xclip` or `xsel` on X11. When none of those works, or when `SSH_TTY` /
+`SSH_CONNECTION` says the session is remote, the script is sent to the terminal
+as an OSC 52 escape sequence instead. That needs a terminal which accepts it
+(iTerm2 with clipboard access allowed, kitty, WezTerm, Alacritty, ...; not
+Terminal.app), and inside tmux, `set -g set-clipboard on`. The terminal does not
+answer, so the status line can only say the script was sent. A clipboard tool
+that has not finished after three seconds is stopped and the next way is tried.
 
 ### Colours
 

@@ -72,6 +72,8 @@ pub struct MenuState {
     frames: Vec<Frame>,
     /// Index of the first visible row, updated as the cursor moves.
     offset: usize,
+    /// A one-off message for the status line, shown until the next key.
+    notice: Option<String>,
 }
 
 impl MenuState {
@@ -79,7 +81,20 @@ impl MenuState {
         Self {
             frames: vec![root],
             offset: 0,
+            notice: None,
         }
+    }
+
+    pub fn notice(&self) -> Option<&str> {
+        self.notice.as_deref()
+    }
+
+    pub fn set_notice(&mut self, notice: impl Into<String>) {
+        self.notice = Some(notice.into());
+    }
+
+    pub fn clear_notice(&mut self) {
+        self.notice = None;
     }
 
     pub fn frame(&self) -> &Frame {

@@ -24,6 +24,7 @@ handler, where nothing that locks may be called.
 | `src/menu.rs` | Builds the menu from configuration plus launchers |
 | `src/ui/` | The interactive menu: `mod.rs` drawing, `state.rs` navigation and the incremental search, `prompt.rs` line editing, `theme.rs` colours |
 | `src/exec.rs` | Running the selected script |
+| `src/clipboard.rs` | `c` in the menu: a clipboard tool, or OSC 52 over SSH and as the fallback |
 | `src/parallel.rs` | Running a `parallel-merged:` group: one shell per member writing to the terminal, and passing Ctrl-C on to all of them |
 | `src/panes/` | Running a `parallel:` group in panes, one per member. Ported from cyberneura/parun (see below) |
 | `src/signal.rs` | Restoring the terminal when a signal kills the process |
@@ -101,6 +102,9 @@ of any automated check.
   takes the colour mode as an argument rather than reading the environment,
   because `theme::enabled()` is decided once per process — passing it in is what
   lets a test cover both modes in one run.
+  The one exception is the OSC 52 sequence `clipboard::osc52` writes for `c`:
+  it is a control sequence, not text, and its payload is base64 so nothing from
+  the script reaches the terminal raw.
 - **A frame is built in a `Vec<u8>` and written once.** `stderr` is unbuffered,
   so painting straight to it turns every colour change into its own write.
 - **Text that comes from a file in the checkout is untrusted.** An npm script

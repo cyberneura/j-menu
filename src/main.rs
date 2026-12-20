@@ -2,6 +2,7 @@
 //!
 //! See the README for the configuration format.
 
+mod clipboard;
 mod config;
 mod exec;
 mod launchers;
