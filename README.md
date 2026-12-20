@@ -18,6 +18,22 @@ and anything else interactive behaves exactly as if you had typed it.
 through `$SHELL -c`, which has no meaningful Windows equivalent, so no Windows
 binaries are published.
 
+![Typing j, searching for "test" and running it, deploying with a tag that is asked for, and starting two dev servers in panes](docs/images/demo.gif)
+
+## What it can do
+
+**[See every feature with screenshots →](docs/features.md)**
+
+- **A menu per project.** A `.j-menu.yaml` in the repository gives everyone the same menu, with help lines,
+  submenus and values asked for when an entry runs. Personal and per-user files are merged in.
+- **Search.** `/` and a few letters narrow the list; Enter runs the first match.
+- **No setup for common projects.** npm scripts, make targets, Cargo and Gradle tasks are listed automatically.
+- **Changes your own shell.** With the shell function, `cd` and `export` entries stay in effect, and the command
+  goes into your shell history.
+- **Several commands at once.** `parallel` starts them together, each in its own pane (0.4.0).
+- **Runs in the right folder.** An entry runs in the folder of the file that defines it, wherever you type `j`.
+- **Agent skill.** `npx skills add cyberneura/j-menu` lets a coding agent write the menu for you.
+
 ## Install
 
 ### Homebrew
@@ -207,8 +223,8 @@ with any of these extensions:
 .yaml   .yml   .toml   .json
 ```
 
-The per-user file is `~/.config/j-menu/config.{yaml,yml,toml,json}` (or the
-platform equivalent of `$XDG_CONFIG_HOME`).
+The per-user file is `j-menu/config.{yaml,yml,toml,json}` in the user configuration
+folder: `~/Library/Application Support/` on macOS, `$XDG_CONFIG_HOME` (default `~/.config`) on Linux.
 
 Within one directory the shared file is loaded before the `.local` one, so a
 `.j-menu.local.yaml` can add personal entries without touching the file that is
