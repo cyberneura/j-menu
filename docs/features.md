@@ -71,6 +71,12 @@ filled in, so Enter alone uses it.
 Press `/` and type: only the entries whose title has those letters stay. Enter runs the first one, so `/dep` then
 Enter is often all it takes.
 
+## Copy a command instead of running it
+
+Press `c` and the command of the selected entry goes to the clipboard. The menu stays open, so you can paste the
+command into your shell and change it before you run it. Over SSH it is copied to your own computer's clipboard,
+if your terminal allows it (OSC 52).
+
 ## npm scripts, make targets, Cargo and Gradle without any setup
 
 ![The package.json submenu lists pnpm run build, check, dev, lint and preview](images/auto.png)

@@ -87,6 +87,7 @@ pub fn run(items: Vec<MenuItem>, title: &str) -> Result<Outcome> {
         if key.kind != KeyEventKind::Press {
             continue;
         }
+        menu.clear_notice();
 
         if searching {
             match classify_search(&key) {
@@ -134,6 +135,7 @@ pub fn run(items: Vec<MenuItem>, title: &str) -> Result<Outcome> {
                 searching = true;
             }
             Action::Quit => return Ok(Outcome::Cancelled),
+            Action::Copy => copy(&mut menu),
             Action::Cancel => {
                 if let Some(outcome) = escape(&mut menu) {
                     return Ok(outcome);
@@ -169,7 +171,12 @@ fn apply(menu: &mut MenuState, action: Action) {
             // The detail view is where help, submenus and arguments live.
             menu.enter_detail();
         }
-        Action::Quit | Action::Select | Action::Search | Action::Cancel | Action::None => {}
+        Action::Quit
+        | Action::Select
+        | Action::Search
+        | Action::Copy
+        | Action::Cancel
+        | Action::None => {}
     }
 }
 
@@ -186,6 +193,43 @@ fn escape(menu: &mut MenuState) -> Option<Outcome> {
     }
     menu.clear_query();
     None
+}
+
+/// Put the selected entry's script on the clipboard and say so on the status
+/// line.
+///
+/// The menu stays open: copying is the step before editing the command by
+/// hand, and nothing has been decided yet. Arguments are not prompted for — the
+/// `{name}` placeholders are copied as written, the same text the status line
+/// shows, which is the part a person wants to edit.
+fn copy(menu: &mut MenuState) {
+    let Some(launch) = menu.selected().and_then(MenuItem::launch) else {
+        if menu.selected().is_some() {
+            menu.set_notice("  nothing to copy: this entry has no command of its own");
+        }
+        return;
+    };
+    let text = crate::clipboard::text_of(&launch);
+    let backends = crate::clipboard::backends(crate::clipboard::Environment::detect());
+    menu.set_notice(copy_notice(crate::clipboard::copy_with(
+        &backends,
+        &text,
+        &mut stderr(),
+        crate::clipboard::TOOL_TIMEOUT,
+    )));
+}
+
+fn copy_notice(result: Result<crate::clipboard::Backend>) -> String {
+    match result {
+        Ok(crate::clipboard::Backend::Tool(program, _)) => {
+            format!("\u{2713} copied to the clipboard ({program})")
+        }
+        // Nothing comes back from the terminal, so this cannot claim success.
+        Ok(crate::clipboard::Backend::Osc52) => {
+            "\u{2713} sent to the terminal's clipboard (OSC 52)".to_string()
+        }
+        Err(err) => format!("! could not copy: {err:#}"),
+    }
 }
 
 /// Run what the cursor is on. `None` means stay in the menu.
@@ -291,6 +335,8 @@ enum Action {
     Search,
     /// Esc: drop the search if there is one, otherwise leave the menu.
     Cancel,
+    /// Put the selected entry's script on the clipboard.
+    Copy,
     Quit,
     None,
 }
@@ -335,6 +381,8 @@ fn classify(key: &KeyEvent) -> Action {
         // a filter, so it has to mean that while one is on screen.
         KeyCode::Esc => Action::Cancel,
         KeyCode::Char('/') => Action::Search,
+        // Below the Ctrl-C arm, which this would otherwise swallow.
+        KeyCode::Char('c') => Action::Copy,
         KeyCode::Enter => Action::Select,
         _ => Action::None,
     }
@@ -689,6 +737,9 @@ fn search_line(query: &str, searching: bool) -> String {
 
 /// What the status line says about the selected entry.
 fn footer_text(menu: &MenuState) -> String {
+    if let Some(notice) = menu.notice() {
+        return notice.to_string();
+    }
     match menu.selected() {
         Some(item) => match item.launch() {
             Some(Launch::Script(script)) => format!("$ {}", one_line(&script)),
@@ -1186,6 +1237,80 @@ mod tests {
             !text.contains("> 0 entries"),
             "a parallel entry is not an empty container: {text:?}"
         );
+    }
+
+    #[test]
+    fn c_copies_but_ctrl_c_still_quits_and_c_is_text_in_the_search() {
+        // Arrange
+        let plain = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::NONE);
+        let ctrl = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
+
+        // Act / Assert
+        assert!(matches!(classify(&plain), Action::Copy));
+        assert!(matches!(classify(&ctrl), Action::Quit));
+        assert!(matches!(classify_search(&plain), Search::Push('c')));
+        assert!(matches!(classify_search(&ctrl), Search::Quit));
+    }
+
+    #[test]
+    fn a_notice_takes_the_status_line_until_it_is_cleared() {
+        // Arrange
+        let mut menu = MenuState::new(Frame::new(
+            "title",
+            vec![MenuItem::command("build", "cargo build --release")],
+        ));
+        menu.set_notice(copy_notice(Ok(crate::clipboard::Backend::Tool(
+            "pbcopy",
+            &[],
+        ))));
+
+        // Act
+        let with_notice = without_escapes(
+            &String::from_utf8(render(&mut menu, 60, 10, false, false).unwrap()).unwrap(),
+        );
+        menu.clear_notice();
+        let cleared = without_escapes(
+            &String::from_utf8(render(&mut menu, 60, 10, false, false).unwrap()).unwrap(),
+        );
+
+        // Assert
+        assert!(
+            with_notice.contains("copied to the clipboard (pbcopy)"),
+            "{with_notice:?}"
+        );
+        assert!(!with_notice.contains("$ cargo build"), "{with_notice:?}");
+        assert!(cleared.contains("$ cargo build --release"), "{cleared:?}");
+    }
+
+    #[test]
+    fn copying_an_entry_without_a_command_says_there_is_nothing_to_copy() {
+        // Arrange
+        let container = MenuItem {
+            title: Some("deploy".into()),
+            submenu: vec![MenuItem::command("staging", "echo staging")],
+            ..Default::default()
+        };
+        let mut menu = MenuState::new(Frame::new("title", vec![container]));
+
+        // Act
+        copy(&mut menu);
+
+        // Assert
+        assert!(
+            menu.notice().is_some_and(|n| n.contains("nothing to copy")),
+            "{:?}",
+            menu.notice()
+        );
+    }
+
+    #[test]
+    fn an_osc52_copy_does_not_claim_the_clipboard_was_set() {
+        // Act
+        let notice = copy_notice(Ok(crate::clipboard::Backend::Osc52));
+
+        // Assert
+        assert!(notice.contains("sent to the terminal"), "{notice:?}");
+        assert!(!notice.contains("copied"), "{notice:?}");
     }
 
     #[test]
